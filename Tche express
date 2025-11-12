@@ -1,0 +1,176 @@
+import React, { useEffect, useState } from 'react';
+import { View, Text, Button, StyleSheet } from 'react-native';
+import * as Location from 'expo-location';
+import io from 'socket.io-client';
+
+const socket = io('https://seu-servidor.herokuapp.com'); // Altere para seu backend
+
+export default function App() {
+  const [isTracking, setIsTracking] = useState(false);
+  const [location, setLocation] = useState(null);
+
+  useEffect(() => {
+    let interval;
+    if (isTracking) {
+      startTracking();
+      interval = setInterval(() => sendLocation(), 5000);
+    } else if (interval) {
+      clearInterval(interval);
+    }
+    return () => clearInterval(interval);
+  }, [isTracking]);
+
+  async function startTracking() {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') {
+      alert('Permissão de localização negada');
+      return;
+    }
+    const loc = await Location.getCurrentPositionAsync({});
+    setLocation(loc.coords);
+    sendLocation(loc.coords);
+  }
+
+  function sendLocation(coords) {
+    if (!coords && !location) return;
+    const data = coords || location;
+    socket.emit('driverLocation', {
+      driverId: 'entregador_01',
+      lat: data.latitude,
+      lng: data.longitude,
+    });
+  }
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>Tchê Express 🚀</Text>
+      <Text>Status: {isTracking ? 'Rastreando...' : 'Parado'}</Text>
+      <Button
+        title={isTracking ? 'Parar Rastreamento' : 'Iniciar Rastreamento'}
+        onPress={() => setIsTracking(!isTracking)}
+      />
+      {location && (
+        <Text>
+          📍 {location.latitude.toFixed(5)}, {location.longitude.toFixed(5)}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 20 },
+});{
+  "name": "tche-express",
+  "version": "1.0.0",
+  "main": "node_modules/expo/AppEntry.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "build-apk": "cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "expo": "^51.0.0",
+    "expo-location": "~16.0.0",
+    "react": "18.2.0",
+    "react-native": "0.74.3",
+    "socket.io-client": "^4.7.2"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.20.0"
+  },
+  "private": true
+}apply plugin: "com.android.application"
+
+import com.android.build.OutputFile
+
+android {
+    compileSdkVersion 34
+
+    defaultConfig {
+        applicationId "com.tcheexpress"
+        minSdkVersion 23
+        targetSdkVersion 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(MYAPP_RELEASE_STORE_FILE)
+            storePassword MYAPP_RELEASE_STORE_PASSWORD
+            keyAlias MYAPP_RELEASE_KEY_ALIAS
+            keyPassword MYAPP_RELEASE_KEY_PASSWORD
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+        }
+        debug {
+            debuggable true
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(dir: "libs", include: ["*.jar"])
+    implementation "com.facebook.react:react-native:+"  // RN core
+}# Tchê Express keystore de exemplo (não use para produção)
+MYAPP_RELEASE_STORE_FILE=my-release-key.keystore
+MYAPP_RELEASE_KEY_ALIAS=my-key-alias
+MYAPP_RELEASE_STORE_PASSWORD=changeit123
+MYAPP_RELEASE_KEY_PASSWORD=changeit123#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")/.."
+
+echo "🚀 Iniciando build do Tchê Express (modo release)..."
+echo "📦 Instalando dependências..."
+npm install
+
+cd android
+
+if [ ! -f "./gradlew" ]; then
+  echo "⚙️ Gerando wrapper Gradle..."
+  ./gradlew wrapper
+fi
+
+echo "🏗️ Gerando APK..."
+./gradlew assembleRelease
+
+APK_PATH="app/build/outputs/apk/release/app-release.apk"
+
+if [ -f "$APK_PATH" ]; then
+  echo "✅ APK gerado com sucesso!"
+  echo "📍 Caminho: $APK_PATH"
+else
+  echo "❌ Erro: APK não encontrado. Verifique os logs do Gradle."
+  exit 1
+fi@echo off
+cd ..
+echo 🚀 Iniciando build do Tchê Express (modo release)...
+npm install
+cd android
+call gradlew.bat assembleRelease
+echo ✅ Se tudo deu certo, o APK estará em:
+echo app\build\outputs\apk\release\app-release.apk
+pause# 📦 Guia de Build — Tchê Express (React Native Puro)
+
+## 🧩 Opção 1: Gerar APK Localmente (no PC)
+
+### 1️⃣ Pré-requisitos
+- Node.js e npm
+- JDK 11+
+- Android SDK (instalado via Android Studio)
+
+### 2️⃣ Instalar dependências
+```bash
+npm installcd scripts
+./build_apk_instructions.sh   # Linux/macOS
+# ou
+build_apk_instructions.bat    # Windows
